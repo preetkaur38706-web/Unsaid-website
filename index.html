@@ -36,6 +36,7 @@ const defaults=['My Feelings','My Dreams','Life Lately','Heart Talks','Relations
 const $=id=>document.getElementById(id);
 const clientReady=()=>window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_');
 let db=null,user=null,folders=[],entries=[],letters=[],posts=[];
+   if(clientReady()) db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function page(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('show',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='folders')renderFolders();if(id==='write')renderOptions();if(id==='letters')renderLetters();if(id==='community')renderCommunity();window.scrollTo({top:0,behavior:'smooth'})}
