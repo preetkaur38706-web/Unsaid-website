@@ -59,4 +59,24 @@ async function renameFolder(id){let f=folders.find(x=>x.id===id);let n=prompt('N
 async function deleteFolder(id){let f=folders.find(x=>x.id===id);if(!f||!confirm('Delete this folder? Entries inside will move to My Feelings.'))return;let target=folders.find(x=>x.name==='My Feelings'&&x.id!==id);if(!target){toast('Keep My Feelings as a destination folder');return}let {error:e1}=await db.from('diary_entries').update({folder_id:target.id}).eq('folder_id',id).eq('user_id',user.id);if(e1)return throwError(e1);let {error}=await db.from('folders').delete().eq('id',id).eq('user_id',user.id);if(error)return throwError(error);await loadAll();toast('Folder deleted')}
 async function removeEntry(id){if(!confirm('Delete this entry?'))return;let {error}=await db.from('diary_entries').delete().eq('id',id).eq('user_id',user.id);if(error)return throwError(error);await loadAll();toast('Entry deleted')}
 $('addFolder').onclick=async()=>{if(!requireUser())return;let n=$('newFolder').value.trim();if(!n)return toast('Enter a folder name');if(folders.some(f=>f.name.toLowerCase()===n.toLowerCase()))return toast('That folder already exists');let {error}=await db.from('folders').insert({user_id:user.id,name:n});if(error)return throwError(error);$('newFolder').value='';await loadAll();toast('Folder created')};
-$('saveEntry').onclick=async()=>{if(!requireUser())return;let body=$('entryBody').value.trim(),title=$('entryTitle').value.trim(),folder_id=$('entryFolder').value;if(!body)return toast('Write something first');if($('entryPrivacy').value==='public'){let {error}=await db.from('community_posts').insert({user_id:user.id,title:title||'A community story',content:body,status:'pending'});if(error)return throwError(erro
+$('saveEntry').onclick=async()=>{if(!requireUser())return;let body=$('entryBody').value.trim(),title=$('entryTitle').value.trim(),folder_id=$('entryFolder').value;if(!body)return toast('Write something first');if($('entryPrivacy').value==='public'){let {error}=await db.from('community_posts').insert({user_id:user.id,title:title||'A community story',content:body,status:'pending'});if(error)return throwError(error);
+await loadPosts();
+toast('Your story has been submitted for approval');
+}else{
+let {error}=await db.from('diary_entries').insert({
+user_id:user.id,
+folder_id:folder_id||null,
+title:title||'Untitled',
+content:body
+});
+if(error)return throwError(error);
+toast('Entry saved successfully');
+}
+$('entryBody').value='';
+$('entryTitle').value='';
+await loadAll();
+};
+
+</script>
+</body>
+</html>
