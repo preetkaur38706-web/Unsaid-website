@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<header class="top"><nav class="nav"><div class="rowline"><div class="brand">UNSAID</div><div class="authbar" id="authbar"><input id="email" type="email" placeholder="Email" autocomplete="email"><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button class="soft" id="signup">Sign up</button><button class="primary" id="login">Log in</button><button class="soft hidden" id="logout">Log out</button></div></div><div class="links"><button class="active" data-page="home">Home</button><button data-page="write">Write</button><button data-page="folders">My space</button><button data-page="letters">Future letters</button><button data-page="community">Community</button></div></nav></header>
+<header class="top"><nav class="nav"><div class="rowline"><div class="brand">UNSAID</div><div class="authbar" id="authbar"><input id="email" type="email" placeholder="Email" autocomplete="email"><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button class="soft" id="signup">Sign up</button><button class="primary" id="login">Log in</button><button class="soft" id="forgotPassword">Forgot password?</button><button class="soft hidden" id="logout">Log out</button></div></div><div class="links"><button class="active" data-page="home">Home</button><button data-page="write">Write</button><button data-page="folders">My space</button><button data-page="letters">Future letters</button><button data-page="community">Community</button></div></nav></header>
 <main class="wrap">
 <section id="home" class="page show">
 <div class="hero"><div><div class="eyebrow">A quiet corner of the internet</div><h1>Your words.<br><em>Your space.</em></h1><p class="lead">Some thoughts are difficult to say out loud. Here, you can put them into words — at your own pace, in your own way.</p><div class="hero-actions"><button class="primary" data-go="write">Start writing</button><button class="soft" data-go="letters">Write to future me</button></div></div><div class="art"><div class="paper-note">“One day,<br>you’ll be glad<br>you wrote it down.”<small>A note to yourself</small></div></div></div>
@@ -30,21 +30,21 @@
 <script>
 /* Add your Supabase Project URL and Publishable (anon) key below.
    Never put a service_role/secret key in this public HTML file. */
-const SUPABASE_URL = "https://hkhxqsgkzskadpbpiazu.supabase.co";
+const SUPABASE_URL = "https://hkhxqsgkzskadpbpiazu.supabase.co/rest/v1/";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_jG2WJXzBfSaZlyuMM4OIwQ_fGutCnif";
 const defaults=['My Feelings','My Dreams','Life Lately','Heart Talks','Relationships'];
 const $=id=>document.getElementById(id);
 const clientReady=()=>window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_');
 let db=null,user=null,folders=[],entries=[],letters=[],posts=[];
-   if(clientReady()) db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function page(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('show',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='folders')renderFolders();if(id==='write')renderOptions();if(id==='letters')renderLetters();if(id==='community')renderCommunity();window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>page(b.dataset.go));
 function requireUser(){if(!user){toast('Please sign up or log in first');return false}return true}
-async function authRefresh(){const {data:{session}}=await db.auth.getSession();user=session?.user||null;$('email').classList.toggle('hidden',!!user);$('password').classList.toggle('hidden',!!user);$('signup').classList.toggle('hidden',!!user);$('login').classList.toggle('hidden',!!user);$('logout').classList.toggle('hidden',!user);if(user){await loadAll()}else{folders=[];entries=[];letters=[];posts=[];renderOptions();renderFolders();renderLetters();renderCommunity()}}
+async function authRefresh(){const {data:{session}}=await db.auth.getSession();user=session?.user||null;$('email').classList.toggle('hidden',!!user);$('password').classList.toggle('hidden',!!user);$('signup').classList.toggle('hidden',!!user);$('login').classList.toggle('hidden',!!user);$('forgotPassword').classList.toggle('hidden',!!user);$('logout').classList.toggle('hidden',!user);if(user){await loadAll()}else{folders=[];entries=[];letters=[];posts=[];renderOptions();renderFolders();renderLetters();renderCommunity()}}
 $('signup').onclick=async()=>{if(!db)return toast('Add your Supabase URL and publishable key in this file first');let email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8)return toast('Enter email and a password of at least 8 characters');let {error}=await db.auth.signUp({email,password});if(error)return toast(error.message);toast('Sign-up submitted. Check your email if confirmation is enabled.')};
 $('login').onclick=async()=>{if(!db)return toast('Add your Supabase URL and publishable key in this file first');let {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return toast(error.message);await authRefresh();toast('Logged in')};
+$('forgotPassword').onclick=async()=>{if(!db)return toast('Supabase is not connected');let email=$('email').value.trim();if(!email)return toast('Enter your email first');let {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:'https://preetkaur38706-web.github.io/Unsaid-website/'});if(error)return toast(error.message);toast('Password reset email sent. Check your inbox.')};
 $('logout').onclick=async()=>{await db.auth.signOut();await authRefresh();toast('Logged out')};
 async function loadAll(){await Promise.all([loadFolders(),loadEntries(),loadLetters(),loadPosts()]);renderOptions();renderFolders();renderLetters();renderCommunity()}
 async function loadFolders(){let r=await db.from('folders').select('id,user_id,name,created_at').eq('user_id',user.id).order('created_at');if(r.error)throwError(r.error);folders=r.data||[];if(!folders.length){for(const name of defaults){let x=await db.from('folders').insert({user_id:user.id,name}).select('id,user_id,name,created_at').single();if(x.error)throwError(x.error);folders.push(x.data)}}}
@@ -59,24 +59,23 @@ async function renameFolder(id){let f=folders.find(x=>x.id===id);let n=prompt('N
 async function deleteFolder(id){let f=folders.find(x=>x.id===id);if(!f||!confirm('Delete this folder? Entries inside will move to My Feelings.'))return;let target=folders.find(x=>x.name==='My Feelings'&&x.id!==id);if(!target){toast('Keep My Feelings as a destination folder');return}let {error:e1}=await db.from('diary_entries').update({folder_id:target.id}).eq('folder_id',id).eq('user_id',user.id);if(e1)return throwError(e1);let {error}=await db.from('folders').delete().eq('id',id).eq('user_id',user.id);if(error)return throwError(error);await loadAll();toast('Folder deleted')}
 async function removeEntry(id){if(!confirm('Delete this entry?'))return;let {error}=await db.from('diary_entries').delete().eq('id',id).eq('user_id',user.id);if(error)return throwError(error);await loadAll();toast('Entry deleted')}
 $('addFolder').onclick=async()=>{if(!requireUser())return;let n=$('newFolder').value.trim();if(!n)return toast('Enter a folder name');if(folders.some(f=>f.name.toLowerCase()===n.toLowerCase()))return toast('That folder already exists');let {error}=await db.from('folders').insert({user_id:user.id,name:n});if(error)return throwError(error);$('newFolder').value='';await loadAll();toast('Folder created')};
-$('saveEntry').onclick=async()=>{if(!requireUser())return;let body=$('entryBody').value.trim(),title=$('entryTitle').value.trim(),folder_id=$('entryFolder').value;if(!body)return toast('Write something first');if($('entryPrivacy').value==='public'){let {error}=await db.from('community_posts').insert({user_id:user.id,title:title||'A community story',content:body,status:'pending'});if(error)return throwError(error);
-await loadPosts();
-toast('Your story has been submitted for approval');
-}else{
-let {error}=await db.from('diary_entries').insert({
-user_id:user.id,
-folder_id:folder_id||null,
-title:title||'Untitled',
-content:body
-});
-if(error)return throwError(error);
-toast('Entry saved successfully');
-}
-$('entryBody').value='';
-$('entryTitle').value='';
-await loadAll();
-};
-
+$('saveEntry').onclick=async()=>{if(!requireUser())return;let body=$('entryBody').value.trim(),title=$('entryTitle').value.trim(),folder_id=$('entryFolder').value;if(!body)return toast('Write something first');if($('entryPrivacy').value==='public'){let {error}=await db.from('community_posts').insert({user_id:user.id,title:title||'A community story',content:body,status:'pending'});if(error)return throwError(error);toast('Submitted for moderator review')}else{let {error}=await db.from('diary_entries').insert({user_id:user.id,folder_id:folder_id||null,title,content:body});if(error)return throwError(error);toast('Private entry saved to your account')} $('entryTitle').value='';$('entryBody').value='';await loadAll();page('folders')};
+function b64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes)))}
+function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function deriveKey(pass,salt){let material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encryptText(text,pass){let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await deriveKey(pass,salt),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text));return JSON.stringify({v:1,alg:'AES-GCM',kdf:'PBKDF2-SHA256',iterations:310000,salt:b64(salt),iv:b64(iv),ciphertext:b64(cipher)})}
+async function decryptText(blob,pass){let x=JSON.parse(blob);if(x.v!==1||x.alg!=='AES-GCM')throw Error('Unsupported encrypted letter');let key=await deriveKey(pass,unb64(x.salt));let plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(x.iv)},key,unb64(x.ciphertext));return new TextDecoder().decode(plain)}
+$('letterDate').min=new Date().toISOString().slice(0,10);
+$('saveLetter').onclick=async()=>{if(!requireUser())return;let body=$('letterBody').value.trim(),date=$('letterDate').value,pass=$('letterPass').value;if(!body||!date||!pass)return toast('Add your letter, date and secret passphrase');if(pass.length<8)return toast('Use a passphrase with at least 8 characters');try{let encrypted_content=await encryptText(body,pass);let {error}=await db.from('future_letters').insert({user_id:user.id,title:'A letter to future me',encrypted_content,delivery_date:date});if(error)return throwError(error);$('letterBody').value='';$('letterPass').value='';await loadLetters();renderLetters();toast('Your encrypted letter is saved')}catch(e){toast('Encryption failed: '+e.message)}};
+function renderLetters(){$('letterList').innerHTML=letters.length?letters.map(l=>`<article class="story" style="margin:12px 0"><div class="tag">Encrypted private letter · ${esc(l.delivery_date)}</div><p>Your letter is locked. Enter your passphrase to open it.</p><div class="rowline"><button class="soft" onclick="readLetter('${l.id}')">Unlock letter</button><button class="ghost" onclick="deleteLetter('${l.id}')">Delete</button></div></article>`).join(''):'<div class="empty">No letters yet. Your future self is waiting for your words.</div>'}
+async function readLetter(id){let l=letters.find(x=>x.id===id);if(!l)return;let pass=prompt('Enter the secret passphrase for this letter:');if(pass===null)return;try{let text=await decryptText(l.encrypted_content,pass);$('modalTitle').textContent=l.title||'A letter to future you';$('modalText').textContent=text;$('modalExtra').innerHTML='';$('modalback').style.display='grid'}catch(e){toast('Could not unlock. Check your passphrase.')} }
+async function deleteLetter(id){if(!confirm('Delete this letter?'))return;let {error}=await db.from('future_letters').delete().eq('id',id).eq('user_id',user.id);if(error)return throwError(error);await loadLetters();renderLetters();toast('Letter deleted')}
+$('submitPost').onclick=async()=>{if(!requireUser())return;let title=$('postTitle').value.trim(),content=$('postBody').value.trim();if(!content)return toast('Write your story first');let {error}=await db.from('community_posts').insert({user_id:user.id,title:title||'A community story',content,status:'pending'});if(error)return throwError(error);$('postTitle').value='';$('postBody').value='';toast('Submitted. It will appear after moderator approval.')}
+function renderCommunity(){$('communityList').innerHTML=posts.length?posts.map(p=>`<article class="story" style="margin:12px 0"><div class="tag">Community story</div><h3>${esc(p.title)}</h3><p>${esc(p.content)}</p><div class="tiny">${new Date(p.created_at).toLocaleDateString()}</div><div class="field"><label>Reply</label><textarea id="reply-${p.id}" placeholder="Write a kind reply…" style="min-height:80px"></textarea><button class="soft" onclick="submitReply('${p.id}')">Submit reply</button></div><div id="replies-${p.id}"></div></article>`).join(''):'<div class="empty">No approved stories yet. Approved community posts will appear here.</div>';posts.forEach(p=>loadReplies(p.id))}
+async function loadReplies(postId){let {data,error}=await db.from('community_replies').select('id,post_id,user_id,content,status,created_at').eq('post_id',postId).eq('status','approved').order('created_at');if(error){console.warn(error);return}$('replies-'+postId).innerHTML=(data||[]).map(r=>`<p class="notice">${esc(r.content)}</p>`).join('')}
+async function submitReply(postId){if(!requireUser())return;let content=$('reply-'+postId).value.trim();if(!content)return toast('Write a reply first');let {error}=await db.from('community_replies').insert({post_id:postId,user_id:user.id,content,status:'pending'});if(error)return throwError(error);$('reply-'+postId).value='';toast('Reply submitted for review')}
+$('modalClose').onclick=()=>$('modalback').style.display='none';$('modalback').onclick=e=>{if(e.target===$('modalback'))$('modalback').style.display='none'};
+async function init(){if(!clientReady()){toast('Setup needed: add Supabase URL and publishable key in index.html');return}db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){setTimeout(async()=>{const newPassword=prompt('Enter your new password (minimum 8 characters):');if(!newPassword)return;if(newPassword.length<8){toast('Password must be at least 8 characters');return}const {error}=await db.auth.updateUser({password:newPassword});if(error)return toast(error.message);toast('Password updated successfully!');await authRefresh()},300);return}setTimeout(()=>authRefresh().catch(throwError),0)});try{await authRefresh()}catch(e){throwError(e)}}
+init();
 </script>
-</body>
-</html>
+</body></html>
